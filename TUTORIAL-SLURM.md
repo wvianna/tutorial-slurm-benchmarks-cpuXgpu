@@ -39,12 +39,12 @@ graph TB
     DB -->|Aloca Recursos| Node2
     DB -->|Aloca Recursos| Node3
     
-    style Login fill:#4a90e2
-    style Slurmctld fill:#f5a623
-    style DB fill:#7ed321
-    style Node1 fill:#50e3c2
-    style Node2 fill:#b8e986
-    style Node3 fill:#f8e71c
+    style Login fill:#4a90e2,color:#000
+    style Slurmctld fill:#f5a623,color:#000
+    style DB fill:#7ed321,color:#000
+    style Node1 fill:#50e3c2,color:#000
+    style Node2 fill:#b8e986,color:#000
+    style Node3 fill:#f8e71c,color:#000
 ```
 
 **Componentes principais:**
