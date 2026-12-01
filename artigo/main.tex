@@ -48,9 +48,9 @@
 % Referências cruzadas inteligentes.
 %
 % O `cleveref` não é empacotado nos repositórios do Rocky Linux 8
-% (AppStream/EPEL). Ele é um pacote de macros puro e foi instalado em
-% ~/texmf/tex/latex/cleveref/ por scripts/instalar_cleveref.sh.
-% Requer que o hyperref seja carregado antes.
+% (AppStream/EPEL). Ele é um pacote de macros puro e é instalado em
+% ~/texmf/tex/latex/cleveref/ por
+% scripts/instalar_texlive_extras.sh. Requer o hyperref antes.
 % ----------------------------------------------------------------------
 \usepackage{cleveref}
 
@@ -140,23 +140,19 @@ modelo Roofline; análise de desempenho.
 \section*{Disponibilidade de código e dados}
 \addcontentsline{toc}{section}{Disponibilidade de código e dados}
 
-Todo o material é aberto e versionado no repositório do projeto:
-\texttt{cpu\_openmp.cpp} (implementação CPU), \texttt{gpu\_cuda.cu}
-(implementação GPU), \texttt{slurm/comparativo\_cpu\_gpu.slurm}
-(descrição do \emph{job}), \texttt{slurm/analisar\_cpu\_gpu.py} e
-\texttt{slurm/consolidar\_resultados.sh} (consolidação),
-\texttt{scripts/gerar\_figuras.py} (figuras) e
-\texttt{slurm/resultados\_cpu\_gpu26514/resultados\_detalhados.csv}
-(dados brutos consolidados). As figuras deste artigo são geradas por
-\texttt{scripts/gerar\_figuras.py} diretamente a partir desse CSV, sem
-etapa manual de transcrição de valores.
+Todo o material é aberto e versionado no repositório do projeto. Os
+arquivos principais são \texttt{cpu\_openmp.cpp} (implementação CPU) e
+\texttt{gpu\_cuda.cu} (implementação GPU); o \emph{job} está em
+\texttt{slurm/comparativo\_cpu\_gpu.slurm}; a consolidação, em
+\texttt{slurm/analisar\_cpu\_gpu.py} e
+\texttt{slurm/consolidar\_resultados.sh}; as figuras, em
+\texttt{scripts/gerar\_figuras.py}. Os dados brutos consolidados estão em
+\texttt{resultados\_detalhados.csv}, no diretório do \emph{job}
+(\texttt{resultados\_cpu\_gpu26514}). As figuras deste artigo são
+geradas por \texttt{scripts/gerar\_figuras.py} diretamente a partir
+desse CSV, sem etapa manual de transcrição de valores.
 
 \bibliographystyle{plain}
-% `sloppypar` permite que as entradas da bibliografia estiquem o espaço
-% entre palavras em vez de transbordar a margem (autores, títulos e
-% URLs longos não quebram em \texttt{} do estilo `plain').
-\begin{sloppypar}
 \bibliography{references}
-\end{sloppypar}
 
 \end{document}

@@ -92,6 +92,12 @@ sudo scripts/instalar_texlive_rocky.sh          # instala e verifica
 sudo scripts/instalar_texlive_rocky.sh --teste  # instala, verifica e compila
 ```
 
+Em seguida, os complementos que não existem no repositório (sem root):
+
+```bash
+scripts/instalar_texlive_extras.sh
+```
+
 Pacotes instalados (AppStream `texlive` 20180414 + EPEL `latexmk`):
 
 ```text
@@ -115,13 +121,40 @@ latexmk              orquestrador (EPEL)
 ```
 
 > [!IMPORTANT]
-> Dois itens **não existem** nos repositórios do Rocky 8:
-> - **`cleveref`** — substituído por `\autoref` via alias em `main.tex`.
-> - **`biber`** — o artigo usa BibTeX clássico (`bibtex`), o que já era
->   a escolha do projeto.
+> Dois itens **não existem** nos repositórios do Rocky 8 e são
+> instalados na árvore do usuário (`~/texmf`), **sem root**:
 >
-> Para `cleveref`/`biber` nativos seria preciso TeX Live completo via
-> `tlmgr` ou `spack install texlive`, fora do escopo do repositório do SO.
+> ```bash
+> sudo ../scripts/instalar_texlive_rocky.sh   # base (root)
+> ../scripts/instalar_texlive_extras.sh     # complementos (sem root)
+> ```
+>
+> | Item | Situação | Solução aplicada |
+> |---|---|---|
+> | `cleveref` | ausente no AppStream/EPEL; `tlmgr` recusa instalar porque o TeX Live do RHEL é gerenciado por RPM | obtido do CTAN, `cleveref.ins` compilado, `.sty` em `~/texmf/tex/latex/cleveref/` |
+> | `babel` pt-BR | `texlive-babel` traz só o locale genérico; `\usepackage[brazil]{babel}` falha | `.ldf` de `babel/contrib/portuges` em `~/texmf/tex/generic/babel-portuges/` |
+> | `pdftex.map` | nenhum mapa de fontes existe (o `%post` do RPM não rodou `updmap`); fontes Type1 não resolvem | `updmap-user --cnffile` com um `updmap.cfg` sem as entradas inexistentes (`morisawa.map`) |
+>
+> Para `biber` nativo seria preciso TeX Live completo via `tlmgr` ou
+> `spack install texlive` — fora do escopo do repositório do SO. O
+> artigo usa BibTeX clássico, que já está disponível.
+
+### Ordem obrigatória dos pacotes de fonte
+
+No Rocky 8 não há fontes **EC** (`ecrm1095`), apenas Latin Modern.
+Por isso `main.tex` usa esta ordem, que **não** é a convencional:
+
+```latex
+\usepackage{lmodern}
+\rmfamily              % aplica \rmdefault=lmr ANTES do selectfont
+\usepackage[T1]{fontenc}
+```
+
+O `fontenc` termina com `\fontencoding\encodingdefault\selectfont`, que
+reeseleciona a família **corrente** — não a padrão. Se a família ainda
+for `cmr`, o LaTeX pede `ecrm1095`, que não existe. O `\rmfamily`
+explícito resolve. Inverter para `fontenc` antes de `lmodern` **quebra**
+a compilação neste ambiente.
 
 ### Debian/Ubuntu
 

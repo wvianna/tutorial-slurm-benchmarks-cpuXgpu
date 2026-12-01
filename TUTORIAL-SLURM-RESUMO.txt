@@ -100,17 +100,6 @@ APÊNDICE: GUIA VISUAL
 ✓ 15+ scripts prontos
 ✓ 100% focado em SLURM
 
-══════════════════════════════════════════════════════════════════
-
-🎯 O QUE FOI REMOVIDO:
-
-✗ SPACK (gerenciador de pacotes)
-✗ Configuração de sistema
-✗ Benchmarks genéricos
-✗ ANSIBLE/BlueBanquise
-✗ IPMI/IPMI tool
-✗ Dados sensíveis (IPs, senhas)
-✗ Conteúdo não SLURM
 
 ══════════════════════════════════════════════════════════════════
 

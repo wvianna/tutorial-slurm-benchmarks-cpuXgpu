@@ -3,11 +3,12 @@
 
 \subsection{Ambiente experimental}
 
-O experimento foi empacotado como um \emph{job} SLURM
-(\texttt{comparativo\_cpu\_gpu.slurm}, em \texttt{slurm/}) que compila
-e executa as duas implementações no mesmo nó, garantindo que ambas usem
-o mesmo binário recém-gerado, a mesma máquina e a mesma janela de
-tempo. A \cref{tab:ambiente} resume o ambiente registrado. Observa-se
+O experimento foi empacotado como um \emph{job} SLURM que compila e
+executa as duas implementações no mesmo nó, garantindo que ambas usem o
+mesmo binário recém-gerado, a mesma máquina e a mesma janela de tempo.
+O \emph{job} está descrito em
+\texttt{comparativo\_cpu\_gpu.slurm}, no diretório \texttt{slurm/}. A
+\cref{tab:ambiente} resume o ambiente registrado. Observa-se
 explicitamente o que \emph{não} foi registrado: o modelo da CPU e sua
 frequência de operação não constam no log do \emph{job}, o que impede
 qualquer cálculo de eficiência da CPU contra um pico teórico.

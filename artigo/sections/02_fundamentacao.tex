@@ -114,6 +114,7 @@ Na forma canônica $i$--$j$--$k$,
 \texttt{\ \ \ \ for k: sum += A[i*N+k] * B[k*N+j]},
 \end{tabular}
 \end{center}
+\begin{sloppypar}
 o acesso a $\mathbf{A}$ é sequencial (bom), mas o acesso a $\mathbf{B}$
 salta $N$ elementos a cada iteração de $k$: para $N \ge 16$ em precisão
 simples, cada acesso toca uma linha de cache distinta. O resultado é
@@ -122,3 +123,4 @@ clássica é o \emph{blocking} \cite{lam1991cache}, que particiona as
 matrizes em blocos que cabem no cache, ou a reordenação para
 $i$--$k$--$j$, que torna o acesso a $\mathbf{B}$ sequencial ao custo de
 acumular em $\mathbf{C}$.
+\end{sloppypar}
