@@ -1,22 +1,93 @@
-# Benchmark HPC — CPU (OpenMP) vs GPU (CUDA)
+# Tutorial SLURM — do básico ao avançado
 
-Comparação experimental de desempenho entre **CPU multicore com OpenMP** e
-**GPU com CUDA** na multiplicação de matrizes densas, executada em um
-cluster gerenciado por **SLURM**. O repositório inclui os códigos, o
-`job` de submissão, o pipeline de consolidação de resultados, as figuras
-reproduzíveis e o **artigo científico** derivado dos dados.
+Guia prático de operação de um cluster HPC gerenciado por **SLURM**, escrito
+a partir de um ambiente real HPC Escola de Sagres (Rocky Linux 8.9, partições `cpu` e `gpu`, exemplos comparativos em nós com 8 CPUs e uma **NVIDIA A2**). Vai da conexão SSH ao *troubleshooting*, com
+scripts prontos para copiar.
 
-![C++17](https://img.shields.io/badge/C%2B%2B-17-blue)
-![OpenMP](https://img.shields.io/badge/OpenMP-4.5-green)
+O repositório é um **tutorial** — e traz um **estudo de caso completo** para
+fechar o ciclo: um *job* que compila e executa duas implementações do mesmo
+produto de matrizes (CPU com **OpenMP**, GPU com **CUDA**), consolida os logs
+e gera as figuras de um artigo científico. O comparativo **não é o assunto
+principal**: é o SLURM sendo usado de ponta a ponta.
+
+![SLURM](https://img.shields.io/badge/SLURM-tutorial-4a6fa5)
+![HPC](https://img.shields.io/badge/HPC-cluster-0b5394)
 ![CUDA](https://img.shields.io/badge/CUDA-12.4-76b900)
-![SLURM](https://img.shields.io/badge/SLURM-ready-4a6fa5)
-![Python](https://img.shields.io/badge/Python-3.x-3776ab)
+![OpenMP](https://img.shields.io/badge/OpenMP-4.5-green)
+![C++17](https://img.shields.io/badge/C%2B%2B-17-blue)
+![LaTeX](https://img.shields.io/badge/LaTeX-artigo-008080)
 
 ---
 
-## Resultados em destaque
+## Comece por aqui
 
-Ambiente: 8 CPUs + 1 GPU **NVIDIA A2**, CUDA 12.4, driver 550.54.14.
+| Arquivo | O que é | Quando usar |
+|---|---|---|
+| [`TUTORIAL-SLURM.md`](TUTORIAL-SLURM.md) | Tutorial completo — 10 seções + apêndice, ~1.200 linhas, 55 blocos de código | Referência principal |
+| [`TUTORIAL-SLURM-RESUMO.txt`](TUTORIAL-SLURM-RESUMO.txt) | Resumo executivo de uma página com a trilha de estudo | Antes de mergulhar no tutorial |
+| [`slurm/comparativo_cpu_gpu.slurm`](slurm/comparativo_cpu_gpu.slurm) | *Job* real e comentado, com `#SBATCH` de CPU e GPU | Modelo para o seu próprio *job* |
+| [`slurm/consolidar_resultados.sh`](slurm/consolidar_resultados.sh) | Orquestra a consolidação dos artefatos | Fechar o ciclo de medição |
+| [`slurm/analisar_cpu_gpu.py`](slurm/analisar_cpu_gpu.py) | *Parser* dos logs → CSV + gráficos | Extrair métricas da saída |
+| [`scripts/gerar_figuras.py`](scripts/gerar_figuras.py) | CSV → figuras PDF/PNG | Publicação |
+| [`artigo/`](artigo/) | Artigo científico em LaTeX | Divulgação formal |
+
+### Mapa do tutorial
+
+```mermaid
+flowchart TD
+    A["1. Introdução<br/>o que é SLURM"] --> B["2. Conexão SSH<br/>chaves, túneis, ~/.ssh/config"]
+    B --> C["3. Conceitos<br/>job · nó · partição · estado"]
+    C --> D["4. Comandos básicos<br/>sinfo · scontrol · squeue · scancel"]
+    D --> E["5. Submissão<br/>sbatch · srun · arrays · %j"]
+    E --> F["6. Monitoramento<br/>squeue · sacct · perf"]
+    F --> G["7. Avançado<br/>dependências · afinidade · MPS"]
+    G --> H["8. Troubleshooting<br/>PENDING · OOM · GPU ausente"]
+    H --> I["9. Boas práticas"]
+    I --> J["Estudo de caso<br/>benchmark CPU vs GPU"]
+
+    style J fill:#fff4e5,stroke:#ef6c00
+```
+
+### Conteúdo do tutorial
+
+| Seção | Destaques |
+|---|---|
+| 1. Introdução | componentes (`slurmctld`, `slurmd`), diagrama do cluster |
+| 2. Conexão SSH | 7 formas de acesso, conversão de chave PuTTY, túnel e SOCKS |
+| 3. Conceitos | arquitetura, prioridade, 8 estados de *job*, 20+ variáveis |
+| 4. Comandos básicos | `sinfo`, `scontrol`, `lscpu`, `nvidia-smi`, tabela rápida |
+| 5. Submissão | *job* básico, GPU, MPI, OpenMP, *array*, `srun` interativo |
+| 6. Monitoramento | formatos personalizados de `squeue`, histórico com `sacct` |
+| 7. Avançado | `afterok`, afinidade CPU/GPU, *checkpoint*, notificações |
+| 8. Troubleshooting | 5 problemas comuns, *checklist* de depuração, *profiling* |
+| 9. Boas práticas | tempo/memória realistas, *array* vs laço, exemplo completo |
+| 10. Referência rápida | tabela de comandos e opções mais usadas |
+| Apêndice | *quick start* de 5 minutos, árvore de decisão, progressão |
+
+### Primeiros cinco comandos
+
+```bash
+ssh usuario@mgt1.seu-cluster                      # 1. entrar no nó de login
+sinfo -o "%20P %5a %10l %6D %10T %N"              # 2. ver partições e nós
+srun -p gpu --gres=gpu:1 nvidia-smi               # 3. testar a GPU alocada
+sbatch slurm/comparativo_cpu_gpu.slurm            # 4. submeter (da RAIZ do repo)
+squeue --me && sacct -j <JOBID> --format=JobID,State,Elapsed,MaxRSS
+```
+
+> [!TIP]
+> `sbatch --test-only` valida o *job* sem colocá-lo na fila. Use antes de
+> submeter qualquer coisa que vá consumir GPU.
+
+---
+
+## Estudo de caso: comparativo CPU vs GPU
+
+Até aqui, SLURM como ferramenta. A partir daqui, SLURM **em uso**: um único
+*job* reserva 8 CPUs e 1 GPU, compila as duas implementações, executa três
+tamanhos de matriz e grava um log do qual **tudo** o que aparece abaixo é
+derivado — nenhum número é transcrito à mão.
+
+Ambiente medido: 8 CPUs + 1 GPU **NVIDIA A2**, CUDA 12.4, driver 550.54.14.
 Matrizes FP32 de ordem $N \in \{1024, 2048, 3072\}$.
 
 | $N$ | CPU (ms) | Kernel GPU (ms) | GPU total (ms) | CPU GFLOP/s | GPU GFLOP/s | Speedup total |
@@ -47,7 +118,10 @@ Speedup de kernel (generoso) vs speedup total (conservador). A diferença
 
 ---
 
-## Como funciona
+### O que o job do caso faz
+
+O *job* é a única entrada do sistema: ele compila, executa e grava um log.
+Todo o resto do repositório é derivado desse log.
 
 ```mermaid
 flowchart LR
@@ -94,26 +168,47 @@ o enfileiramento.
 
 ## Estrutura do repositório
 
+Três camadas, nesta ordem de prioridade: **documentação de SLURM**,
+**laboratório do caso** e **publicação**.
+
 ```text
 .
-├── cpu_openmp.cpp                  implementação CPU (OpenMP, schedule static)
-├── gpu_cuda.cu                     kernel CUDA (16x16 threads, CUDA_CHECK)
+├── TUTORIAL-SLURM.md               tutorial completo (10 seções + apêndice)
+├── TUTORIAL-SLURM-RESUMO.txt       resumo executivo e trilha de estudo
+│
 ├── slurm/
-│   ├── comparativo_cpu_gpu.slurm   job que compila e executa ambos
+│   ├── comparativo_cpu_gpu.slurm   job do estudo de caso (compila + executa)
 │   ├── consolidar_resultados.sh    orquestra a consolidação
 │   ├── analisar_cpu_gpu.py         parser dos logs → CSV + gráficos
 │   ├── cpu-gpu-26514.out           log bruto do job válido
 │   ├── cpu-gpu-26527.out           job inválido (fontes não encontradas)
 │   └── resultados_cpu_gpu26514/    CSV consolidado + gráficos do pipeline
+├── cpu_openmp.cpp                  implementação CPU (OpenMP, schedule static)
+├── gpu_cuda.cu                     kernel CUDA (16x16 threads, CUDA_CHECK)
+│
 ├── scripts/
-│   └── gerar_figuras.py            figuras do artigo (PDF + PNG) a partir do CSV
+│   ├── gerar_figuras.py            figuras do artigo (PDF + PNG) a partir do CSV
+│   ├── instalar_texlive_rocky.sh   instalação do TeX Live (com root)
+│   └── instalar_texlive_extras.sh  complementos sem root (cleveref, babel-pt)
 ├── artigo/                         artigo científico em LaTeX (ver artigo/README.md)
+├── relatorio_comparativo_cpu_gpu.md  relatório em Markdown com diagramas Mermaid
 └── docs/                           protocolo agêntico e workflow do projeto
 ```
 
 ---
 
-## Execução
+## Executando o estudo de caso
+
+Os quatro passos abaixo formam o pipeline completo. Cada um exercita um
+recurso diferente do SLURM — submissão, alocação de GPU, coleta de artefatos
+e pós-processamento fora do cluster.
+
+| Passo | O que exercita | Seção do tutorial |
+|---|---|---|
+| 1. `sbatch` | submissão, `#SBATCH` de CPU e GPU, `--gres` | §5.1, §5.2 |
+| 2. consolidar | coleta dos artefatos do *job* | §9 |
+| 3. figuras | pós-processamento local | §9 |
+| 4. artigo | publicação | — |
 
 > [!WARNING]
 > Submeta o `job` **a partir da raiz do repositório**. O script faz
@@ -170,7 +265,12 @@ nvcc -O3 -arch=sm_86 gpu_cuda.cu -o gpu_cuda
 
 ---
 
-## Análise
+## O que os números ensinam
+
+Medir no cluster é diferente de medir na estação de trabalho: o *job* roda em
+um nó alocado, divide CPU e GPU com o sistema e a única evidência confiável é
+o que ficou gravado no log. As três leituras abaixo saem diretamente de
+`slurm/cpu-gpu-26514.out`.
 
 ### Escalabilidade segue $O(N^3)$
 
@@ -206,7 +306,10 @@ memória.
 
 ---
 
-## Limitações conhecidas
+## Limitações do estudo de caso
+
+Nada aqui é limitação do SLURM: são limites do experimento usado como
+exemplo. O tutorial permanece válido; o que precisa de ressalva é a medição.
 
 | Limitação | Consequência |
 |---|---|
@@ -225,6 +328,9 @@ melhorias priorizadas.
 
 | Documento | Conteúdo |
 |---|---|
+| [`TUTORIAL-SLURM.md`](TUTORIAL-SLURM.md) | Tutorial SLURM completo, com diagramas, tabelas e scripts |
+| [`TUTORIAL-SLURM-RESUMO.txt`](TUTORIAL-SLURM-RESUMO.txt) | Resumo executivo e progressão de aprendizado |
+| [`slurm/comparativo_cpu_gpu.slurm`](slurm/comparativo_cpu_gpu.slurm) | *Job* comentado, pronto para adaptar |
 | [`artigo/main.tex`](artigo/main.tex) | Artigo científico completo (LaTeX) |
 | [`relatorio_comparativo_cpu_gpu.md`](relatorio_comparativo_cpu_gpu.md) | Relatório comparativo em Markdown, com diagramas Mermaid |
 | [`slurm/resultados_cpu_gpu26514/relatorio.md`](slurm/resultados_cpu_gpu26514/relatorio.md) | Relatório gerado automaticamente pelo pipeline |
