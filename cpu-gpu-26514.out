@@ -1,0 +1,125 @@
+==========================================
+COMPARATIVO CPU vs GPU - HPC
+==========================================
+Host: pedro-alvares-cabral
+Job ID: 26514
+CPUs alocadas: 8
+GPUs alocadas: 1
+CUDA_VISIBLE_DEVICES: 0
+
+Informacoes da GPU:
+Mon Nov 30 20:27:41 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 550.54.14              Driver Version: 550.54.14      CUDA Version: 12.4     |
+|-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A2                      On  |   00000000:42:00.0 Off |                    0 |
+|  0%   31C    P8              7W /   60W |       0MiB /  15356MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+                                                                                         
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI        PID   Type   Process name                              GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+
+==========================================
+COMPILACAO
+==========================================
+Compilando CPU com GCC + OpenMP...
+Compilando GPU com NVCC...
+
+==========================================
+EXECUCAO E COMPARACAO
+==========================================
+
+##########################################
+DIMENSAO: 1024 x 1024
+##########################################
+
+----- CPU: OpenMP -----
+CPU - OpenMP
+Matrizes: 1024 x 1024
+Threads: 8
+Tempo CPU: 699.037 ms
+Resultado esperado: 2048.0
+C[0]: 2048.0
+Erro maximo: 0.000000
+GFLOP/s: 3.07
+Validacao: OK
+
+----- GPU: CUDA -----
+GPU - CUDA
+Dispositivo: NVIDIA A2
+Matrizes: 1024 x 1024
+Tempo kernel CUDA: 7.754 ms
+Tempo GPU total: 8.895 ms
+Resultado esperado: 2048.0
+C[0]: 2048.0
+Erro maximo: 0.000000
+GFLOP/s (kernel): 276.95
+Validacao: OK
+
+##########################################
+DIMENSAO: 2048 x 2048
+##########################################
+
+----- CPU: OpenMP -----
+CPU - OpenMP
+Matrizes: 2048 x 2048
+Threads: 8
+Tempo CPU: 6465.321 ms
+Resultado esperado: 4096.0
+C[0]: 4096.0
+Erro maximo: 0.000000
+GFLOP/s: 2.66
+Validacao: OK
+
+----- GPU: CUDA -----
+GPU - CUDA
+Dispositivo: NVIDIA A2
+Matrizes: 2048 x 2048
+Tempo kernel CUDA: 61.493 ms
+Tempo GPU total: 65.535 ms
+Resultado esperado: 4096.0
+C[0]: 4096.0
+Erro maximo: 0.000000
+GFLOP/s (kernel): 279.38
+Validacao: OK
+
+##########################################
+DIMENSAO: 3072 x 3072
+##########################################
+
+----- CPU: OpenMP -----
+CPU - OpenMP
+Matrizes: 3072 x 3072
+Threads: 8
+Tempo CPU: 21628.654 ms
+Resultado esperado: 6144.0
+C[0]: 6144.0
+Erro maximo: 0.000000
+GFLOP/s: 2.68
+Validacao: OK
+
+----- GPU: CUDA -----
+GPU - CUDA
+Dispositivo: NVIDIA A2
+Matrizes: 3072 x 3072
+Tempo kernel CUDA: 206.965 ms
+Tempo GPU total: 215.822 ms
+Resultado esperado: 6144.0
+C[0]: 6144.0
+Erro maximo: 0.000000
+GFLOP/s (kernel): 280.15
+Validacao: OK
+
+==========================================
+LABORATORIO FINALIZADO
+==========================================

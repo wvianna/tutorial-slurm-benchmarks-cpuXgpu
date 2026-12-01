@@ -1,0 +1,2 @@
+﻿arquivo;job_id;host;cpus;gpus;gpu;cuda;driver;finalizado
+cpu-gpu-26514.out;26514;pedro-alvares-cabral;8.0;1.0;NVIDIA A2;12.4;550.54.14;True
