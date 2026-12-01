@@ -1,0 +1,110 @@
+% ======================================================================
+% Referências do artigo.
+%
+% ATENÇÃO: as entradas abaixo foram escritas a partir de obras de
+% referência amplamente conhecidas. Campos marcados com [VALIDAR] devem
+% ser conferidos contra a fonte primária antes da submissão (páginas,
+% volume, número, DOI). Nenhuma referência foi inventada, mas a
+% conferência final de metadados é responsabilidade do autor.
+% ======================================================================
+
+@book{kirk2022pmpp,
+  author    = {Kirk, David B. and Hwu, Wen-mei W. and El Hajj, Izzat},
+  title     = {Programming Massively Parallel Processors: A Hands-on Approach},
+  edition   = {4},
+  publisher = {Morgan Kaufmann},
+  year      = {2022},
+  isbn      = {978-0323984631}
+}
+
+@manual{nvidia2024cudaguide,
+  author       = {{NVIDIA Corporation}},
+  title        = {{CUDA C++ Programming Guide}},
+  organization = {NVIDIA Corporation},
+  edition      = {Release 12.4},
+  year         = {2024},
+  url          = {https://docs.nvidia.com/cuda/cuda-c-programming-guide/},
+  note         = {Acesso em: 2026. [VALIDAR versão exata]}
+}
+
+@manual{openmp2023spec,
+  author       = {{OpenMP Architecture Review Board}},
+  title        = {{OpenMP Application Programming Interface}},
+  organization = {OpenMP Architecture Review Board},
+  edition      = {Version 5.2},
+  year         = {2021},
+  url          = {https://www.openmp.org/specifications/},
+  note         = {[VALIDAR versão utilizada pelo compilador]}
+}
+
+@article{williams2009roofline,
+  author  = {Williams, Samuel and Waterman, Andrew and Patterson, David},
+  title   = {Roofline: An Insightful Visual Performance Model for
+             Multicore Architectures},
+  journal = {Communications of the ACM},
+  volume  = {52},
+  number  = {4},
+  pages   = {65--76},
+  year    = {2009},
+  doi     = {10.1145/1498765.1498785}
+}
+
+@inproceedings{lam1991cache,
+  author    = {Lam, Monica D. and Rothberg, Edward E. and Wolf, Michael E.},
+  title     = {The Cache Performance and Optimizations of Blocked Algorithms},
+  booktitle = {Proceedings of the Fourth International Conference on
+               Architectural Support for Programming Languages and
+               Operating Systems (ASPLOS IV)},
+  pages     = {63--74},
+  year      = {1991},
+  doi       = {10.1145/106972.106981}
+}
+
+@article{amdahl1967validity,
+  author  = {Amdahl, Gene M.},
+  title   = {Validity of the Single Processor Approach to Achieving
+             Large Scale Computing Capabilities},
+  journal = {Proceedings of the AFIPS Spring Joint Computer Conference},
+  volume  = {30},
+  pages   = {483--485},
+  year    = {1967},
+  doi     = {10.1145/1465482.1465560}
+}
+
+@article{gustafson1988reevaluating,
+  author  = {Gustafson, John L.},
+  title   = {Reevaluating Amdahl's Law},
+  journal = {Communications of the ACM},
+  volume  = {31},
+  number  = {5},
+  pages   = {532--533},
+  year    = {1988},
+  doi     = {10.1145/42411.42415}
+}
+
+@book{chapman2008usingomp,
+  author    = {Chapman, Barbara and Jost, Gabriele and van der Pas, Ruud},
+  title     = {Using OpenMP: Portable Shared Memory Parallel Programming},
+  publisher = {MIT Press},
+  year      = {2008},
+  isbn      = {978-0262533027}
+}
+
+@book{hennessy2019caqa,
+  author    = {Hennessy, John L. and Patterson, David A.},
+  title     = {Computer Architecture: A Quantitative Approach},
+  edition   = {6},
+  publisher = {Morgan Kaufmann},
+  year      = {2019},
+  isbn      = {978-0128119051}
+}
+
+@misc{nvidia_a2_datasheet,
+  author       = {{NVIDIA Corporation}},
+  title        = {{NVIDIA A2 Tensor Core GPU} --- Product Brief},
+  howpublished = {Ficha técnica do fabricante},
+  year         = {2021},
+  url          = {https://www.nvidia.com/en-us/data-center/a2/},
+  note         = {[VALIDAR] Valores de pico FP32 e largura de banda
+                  utilizados apenas como referência de escala}
+}

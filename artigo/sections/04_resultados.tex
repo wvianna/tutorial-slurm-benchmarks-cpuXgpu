@@ -1,0 +1,227 @@
+\section{Resultados}
+\label{sec:resultados}
+
+Todos os valores desta seção derivam do \emph{job} SLURM 26514
+(\cref{tab:ambiente}) e estão consolidados em
+\texttt{resultados\_detalhados.csv}, no diretório
+\texttt{resultados\_cpu\_gpu26514/} (sob \texttt{slurm/}). As seis
+execuções passaram no critério de validação adotado (\texttt{OK}), com
+\texttt{max\_error} $= 0{,}000000$ --- valor que, conforme discutido na
+\cref{sec:ameacas}, é o esperado por construção.
+
+\begin{table}[H]
+\centering
+\caption{Resultados consolidados (uma execução por par implementação
+$\times$ dimensão).}
+\label{tab:resultados}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}rrrrrrrrr@{}}
+\toprule
+$N$ & $T_{\text{cpu}}$ & $T_{\text{kernel}}$
+    & $T_{\text{gpu}}^{\text{total}}$
+    & $P_{\text{cpu}}$ & $P_{\text{gpu}}$
+    & $S_{\text{kernel}}$ & $S_{\text{total}}$ & $f_{\text{transf}}$ \\
+    & (ms) & (ms) & (ms) & (GFLOP/s) & (GFLOP/s) & ($\times$) & ($\times$) & (\%) \\
+\midrule
+1024 &    699{,}04 &   7{,}75 &   8{,}90 & 3{,}07 & 276{,}95 &  90{,}15 &  78{,}59 & 12{,}8 \\
+2048 &  6\,465{,}32 &  61{,}49 &  65{,}54 & 2{,}66 & 279{,}38 & 105{,}14 &  98{,}65 &  6{,}2 \\
+3072 & 21\,628{,}65 & 206{,}97 & 215{,}82 & 2{,}68 & 280{,}15 & 104{,}50 & 100{,}22 &  4{,}1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Tempos de execução}
+
+A \cref{fig:tempos} apresenta os três tempos medidos em escala
+logarítmica, recurso necessário porque a razão entre
+$T_{\text{cpu}}$ e $T_{\text{kernel}}$ chega a duas ordens de grandeza.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\linewidth]{fig01_tempos.pdf}
+\caption{Tempos de execução por dimensão. A CPU paga o custo integral do
+cálculo; a GPU o divide entre o \emph{kernel} e as transferências.}
+\label{fig:tempos}
+\end{figure}
+
+O intervalo de tempo cresce de forma consistente com a
+\cref{eq:flops}: o tempo da CPU multiplica-se por $9{,}25$ quando $N$
+dobra e por $3{,}35$ quando cresce $50\%$. Para a GPU, os fatores são
+$7{,}93$ e $3{,}37$.
+
+\subsection{Desempenho computacional}
+
+A \cref{fig:gflops} mostra o desempenho em GFLOP/s. Os dois painéis usam
+escalas distintas justamente para evidenciar a diferença de ordem de
+grandeza: a CPU permanece na faixa de $2{,}7$--$3{,}1$\,GFLOP/s,
+enquanto a GPU permanece em $277$--$280$\,GFLOP/s.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\linewidth]{fig02_gflops.pdf}
+\caption{Desempenho computacional. Observe que a escala do painel da GPU
+é cerca de duas ordens de grandeza maior que a do painel da CPU.}
+\label{fig:gflops}
+\end{figure}
+
+Dois comportamentos merecem destaque. Primeiro, o desempenho da GPU é
+praticamente \emph{invariante} ao tamanho do problema: a variação total
+entre $N=1024$ e $N=3072$ é de apenas $+1{,}2\%$. Segundo, o desempenho
+da CPU \emph{cai} $13{,}4\%$ de $N=1024$ ($3{,}07$\,GFLOP/s) para
+$N=2048$ ($2{,}66$\,GFLOP/s) e depois se estabiliza ($2{,}68$\,GFLOP/s).
+A queda seguida de platô é a assinatura esperada de um efeito de
+hierarquia de memória que passa a incidir a partir de um limiar de
+tamanho: em $N=1024$, a matriz $\mathbf{B}$ ocupa
+$4N^2 = 4$\,MB; em $N=2048$, $16$\,MB. Se o cache de último nível do
+nó estiver na casa de alguns megabytes, o primeiro tamanho cabe e o
+segundo não. \textbf{Esta explicação é uma inferência coerente com os
+tempos, não uma medição}: não foram coletados contadores de
+\emph{cache miss}.
+
+\subsection{Speedup e o preço das transferências}
+
+A \cref{fig:speedup} compara as duas definições de \textit{speedup}. A
+diferença entre elas é exatamente a parcela que as transferências
+consomem.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\linewidth]{fig03_speedup.pdf}
+\caption{\textit{Speedup} de \emph{kernel} e total. A diferença
+$\Delta$ quantifica o tempo gasto movendo dados, que a CPU não paga.}
+\label{fig:speedup}
+\end{figure}
+
+O \textit{speedup} total cresce de $78{,}59\times$ para
+$100{,}22\times$ e satura. É importante notar \emph{por que} ele satura:
+a GPU não ficou mais rápida (o desempenho é praticamente constante), e
+sim (i) a CPU ficou relativamente mais lenta e (ii) a fração de tempo
+gasta em transferências encolheu. Este segundo efeito é visível na
+\cref{eq:ftransf} aplicada aos dados: $f_{\text{transf}}$ cai de
+$12{,}8\%$ para $6{,}2\%$ e depois para $4{,}1\%$.
+
+\subsection{Composição do tempo de GPU}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{fig04_composicao.pdf}
+\caption{Composição do tempo de GPU. A parcela de transferência é
+relevante para problemas pequenos e torna-se marginal para problemas
+grandes.}
+\label{fig:composicao}
+\end{figure}
+
+A \cref{fig:composicao} materializa a assimetria de custo: o trabalho
+útil escala com $O(N^3)$, mas as transferências escalam com $O(N^2)$.
+Consequentemente, a razão $f_{\text{transf}}$ decai
+assintoticamente. Esse é o motivo pelo qual a GPU só compensa quando há
+trabalho suficiente para amortizar o barramento --- um argumento
+estrutural, e não uma particularidade deste experimento.
+
+\subsection{Escalabilidade}
+
+A \cref{fig:escalabilidade} coloca os tempos em escala log-log junto a
+uma referência $O(N^3)$ ancorada em $N=1024$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\linewidth]{fig05_escalabilidade.pdf}
+\caption{Escalabilidade em log-log com referência $O(N^3)$. As curvas de
+CPU e de \emph{kernel} acompanham a referência.}
+\label{fig:escalabilidade}
+\end{figure}
+
+A \cref{tab:escalabilidade} quantifica o desvio em relação ao
+comportamento cúbico ideal. O fator ideal é $(N_2/N_1)^3$.
+
+\begin{table}[H]
+\centering
+\caption{Razão de tempos observada entre dimensões consecutivas,
+comparada ao fator cúbico ideal. A coluna GPU refere-se ao tempo de
+\emph{kernel}.}
+\label{tab:escalabilidade}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Transição & Ideal & CPU & Desvio & GPU & Desvio \\
+\midrule
+$1024 \to 2048$ ($2\times$)    & $8{,}000$ & $9{,}249$ & $+15{,}6\%$ & $7{,}930$ & $-0{,}9\%$ \\
+$2048 \to 3072$ ($1{,}5\times$) & $3{,}375$ & $3{,}345$ & $-0{,}9\%$  & $3{,}366$ & $-0{,}3\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O resultado é instrutivo e corrige uma leitura apressada. O desvio da
+CPU \emph{não} é sistemático: ele aparece apenas na primeira transição
+($+15{,}6\%$, ou seja, a CPU ficou $15{,}6\%$ mais lenta que o
+crescimento cúbico exigiria) e desaparece na segunda ($-0{,}9\%$). Isso
+reforça a hipótese de um efeito de limiar de cache entre $4$\,MB e
+$16$\,MB, e não de uma degradação contínua. A GPU, por sua vez, segue a
+referência cúbica dentro de $1\%$ nos dois intervalos.
+
+\subsection{Eficiência e posição no Roofline}
+
+A \cref{fig:eficiencia} compara o desempenho medido da GPU com o pico
+teórico FP32 do dispositivo. O valor de pico utilizado
+($\approx 4{,}5$\,TFLOP/s) é um dado de \emph{datasheet} e
+\textbf{deve ser validado} contra a ficha técnica oficial antes de
+qualquer uso quantitativo.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\linewidth]{fig06_eficiencia.pdf}
+\caption{Eficiência do \emph{kernel} ingênuo contra o pico teórico FP32
+do dispositivo (valor de \emph{datasheet}).}
+\label{fig:eficiencia}
+\end{figure}
+
+A eficiência é de $6{,}15\%$, $6{,}21\%$ e $6{,}23\%$ para
+$N = 1024, 2048, 3072$, respectivamente. Ou seja: o \emph{kernel}
+entrega cerca de $1/16$ do que o hardware poderia oferecer. Como a
+eficiência \emph{aumenta} levemente com $N$ e o desempenho absoluto é
+praticamente constante, conclui-se que o limitante não é o tamanho do
+problema nem a banda de memória agregada, mas a estrutura do próprio
+\emph{kernel}: um único acumulador por \emph{thread} cria uma cadeia de
+dependência que impede o preenchimento da latência de FMA, e há duas
+leituras de memória global para cada FMA.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\linewidth]{fig07_roofline.pdf}
+\caption{Posição dos pontos medidos em um Roofline esquemático. Os
+pontos são plotados na intensidade aritmética \emph{ideal}
+($N/6$, \cref{eq:intensidade}); a distância vertical até o teto é,
+portanto, ineficiência de implementação.}
+\label{fig:roofline}
+\end{figure}
+
+A \cref{fig:roofline} sintetiza o diagnóstico. Como a intensidade ideal
+($171$ a $512$\,FLOP/byte) está muito à direita do joelho
+($\approx 22{,}5$\,FLOP/byte), o problema é teoricamente limitado por
+cálculo. Os pontos medidos, contudo, situam-se muito abaixo do teto de
+cálculo. A conclusão é direta: \emph{a implementação converteu um
+problema limitado por cálculo em um problema limitado por latência}.
+
+\subsection{Paralelismo disponível}
+
+A \cref{fig:paralelismo} isola a variável estrutural mais elementar: o
+número de trabalhadores paralelos.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\linewidth]{fig08_paralelismo.pdf}
+\caption{Trabalhadores paralelos em cada plataforma (escala log). A GPU
+expõe de $131$ mil a $1{,}18$ milhão de vezes mais \emph{threads}
+lógicas que a CPU.}
+\label{fig:paralelismo}
+\end{figure}
+
+A GPU expõe $N^2$ \emph{threads} lógicas --- $1\,048\,576$,
+$4\,194\,304$ e $9\,437\,184$ para os três tamanhos --- contra 8
+\emph{threads} de CPU. Note-se que cerca de $10^6$ \emph{threads}
+lógicas não são $10^6$ unidades de execução simultâneas: elas são
+escalonadas em \emph{warps} sobre os \emph{streaming multiprocessors}
+disponíveis. A figura mede \emph{paralelismo expresso}, não paralelismo
+físico; ainda assim, é a variável que melhor distingue os dois modelos.

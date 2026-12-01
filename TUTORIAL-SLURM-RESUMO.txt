@@ -1,0 +1,181 @@
+╔═══════════════════════════════════════════════════════════════════╗
+║                  TUTORIAL SLURM - RESUMO EXECUTIVO               ║
+╚═══════════════════════════════════════════════════════════════════╝
+
+📄 ARQUIVO: TUTORIAL-SLURM.md
+📏 TAMANHO: 32 KB | 1.198 linhas | 3.661 palavras
+🗂️  ESTRUTURA: 10 seções + apêndice
+
+══════════════════════════════════════════════════════════════════
+
+✨ CONTEÚDO PRINCIPAL:
+
+1. INTRODUÇÃO
+   • O que é SLURM (Simple Linux Utility for Resource Management)
+   • Componentes principais (Slurmctld, Slurmd, Sbatch, etc)
+   • Diagrama de arquitetura de cluster HPC
+
+2. CONEXÃO SSH ⭐ [NOVO]
+   • 7 métodos de acesso diferentes
+   • Conversão de chaves PuTTY para OpenSSH
+   • Tunelamento SSH para serviços internos
+   • SOCKS Proxy
+   • Configuração permanente em ~/.ssh/config
+   • Diagrama visual de acesso
+
+3. CONCEITOS FUNDAMENTAIS
+   • Arquitetura SLURM (Job, Node, Partition)
+   • 8 estados de jobs (PENDING, RUNNING, COMPLETED, etc)
+   • Timeline de escalonamento
+   • 20+ variáveis de ambiente SLURM
+
+4. COMANDOS BÁSICOS
+   • sinfo, scontrol, sbatch, squeue, scancel
+   • Visualização de nós e partições
+   • Informações de hardware (lscpu, nvidia-smi)
+   • Tabela de referência rápida
+
+5. SUBMISSÃO DE JOBS
+   • Job básico (single-threaded)
+   • Job com GPU (CUDA)
+   • Job paralelo com MPI
+   • Job OpenMP (shared memory)
+   • Array jobs (paralelização massiva)
+   • Execução com srun (interativo)
+   • Variáveis de substituição (%j, %A, %a)
+
+6. MONITORAMENTO DE JOBS
+   • Visualização com squeue (com formatos personalizados)
+   • Detalhes com scontrol
+   • Monitoramento em tempo real
+   • Histórico com sacct
+   • Análise de performance
+
+7. TÓPICOS AVANÇADOS
+   • Dependências entre jobs (afterok, afternotok, etc)
+   • Afinidade CPU/GPU
+   • Restrições de nós (nodelist, exclude, constraint)
+   • Checkpoint e restart
+   • Tolerância a falhas
+   • Notificações por email
+   • Multi-GPU com MPS
+   • Nice values e prioridades
+
+8. TROUBLESHOOTING
+   • 5 problemas comuns + soluções
+   • Job não inicia (PENDING)
+   • Out of memory
+   • GPU não disponível
+   • Job cancelado sem motivo
+   • Erros de comando
+   • Comandos de debug
+   • Performance profiling
+
+9. BOAS PRÁTICAS
+   • Otimização de requisitos
+   • Validação antes de submeter
+   • Array jobs vs loop
+   • Exemplo completo: Benchmark CPU/GPU
+
+10. REFERÊNCIA RÁPIDA
+    • Tabela de comandos principais
+    • Opções mais usadas
+
+APÊNDICE: GUIA VISUAL
+    • Quick start (5 minutos)
+    • Árvore de decisão
+    • Checklist de debug
+    • Tabela de opções
+    • Variáveis úteis
+    • Progressão de aprendizado
+
+══════════════════════════════════════════════════════════════════
+
+📊 ESTATÍSTICAS:
+
+✓ 43 subsecções (#####)
+✓ 55 blocos de código
+✓ 42 linhas de tabelas
+✓ 8+ diagramas ASCII
+✓ 15+ scripts prontos
+✓ 100% focado em SLURM
+
+══════════════════════════════════════════════════════════════════
+
+🎯 O QUE FOI REMOVIDO:
+
+✗ SPACK (gerenciador de pacotes)
+✗ Configuração de sistema
+✗ Benchmarks genéricos
+✗ ANSIBLE/BlueBanquise
+✗ IPMI/IPMI tool
+✗ Dados sensíveis (IPs, senhas)
+✗ Conteúdo não SLURM
+
+══════════════════════════════════════════════════════════════════
+
+✅ O QUE FOI ADICIONADO:
+
+✓ Seção completa de SSH (7 subsecções)
+✓ Diagramas visuais
+✓ Tabelas de referência
+✓ Scripts de exemplo
+✓ Troubleshooting
+✓ Boas práticas
+✓ Progressão de aprendizado
+✓ Checklist de debug
+✓ Árvore de decisão
+
+══════════════════════════════════════════════════════════════════
+
+🚀 COMO USAR:
+
+1. Abrir TUTORIAL-SLURM.md em editor de Markdown
+2. Usar o sumário para navegar
+3. Seguir seções de forma progressiva
+4. Copiar scripts de exemplo
+5. Testar com dados reais
+6. Consultar troubleshooting conforme necessário
+
+══════════════════════════════════════════════════════════════════
+
+📚 PROGRESSÃO RECOMENDADA:
+
+INICIANTE (Semana 1):
+  → Introdução + SSH
+  → Comandos básicos
+  → Primeiro job básico
+
+INTERMEDIÁRIO (Semana 2-3):
+  → GPU + MPI
+  → Array jobs
+  → Monitoramento
+
+AVANÇADO (Semana 4+):
+  → Dependências
+  → Checkpoint
+  → Otimização
+
+══════════════════════════════════════════════════════════════════
+
+✨ DESTAQUES:
+
+🎨 Bem ilustrado com diagramas ASCII
+📋 Tabelas formatadas em Markdown
+💻 Código com syntax highlighting
+🎯 Progressão do básico ao avançado
+🐛 Troubleshooting prático
+✅ Boas práticas de HPC
+📊 Exemplo completo de benchmark
+🚀 Pronto para uso imediato
+
+══════════════════════════════════════════════════════════════════
+
+CONCLUSÃO:
+
+Tutorial completo, prático e bem estruturado sobre SLURM.
+Adequado para iniciantes e usuários avançados.
+Inclui todas as informações necessárias para usar SLURM
+em um cluster HPC, desde conexão SSH até otimização avançada.
+
+═══════════════════════════════════════════════════════════════════

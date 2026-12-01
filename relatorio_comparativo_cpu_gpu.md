@@ -3,7 +3,7 @@
 **Projeto:** benchmark educacional de HPC — CPU (OpenMP) vs GPU (CUDA)
 **Alvo de execução:** cluster SLURM, nó `pedro-alvares-cabral`, 8 CPUs + 1 NVIDIA A2
 **Arquivos analisados:** `cpu_openmp.cpp`, `gpu_cuda.cu`
-**Contexto de apoio:** `slurm/comparativo_cpu_gpu.slurm`, `consolidar_resultados.sh`, `analisar_cpu_gpu.py`, `resultados_cpu_gpu/*.csv`
+**Contexto de apoio:** `slurm/comparativo_cpu_gpu.slurm`, `slurm/consolidar_resultados.sh`, `slurm/analisar_cpu_gpu.py`, `slurm/resultados_cpu_gpu26514/*.csv`
 
 ---
 
@@ -47,8 +47,8 @@ flowchart TD
     D --> F["stdout: tempo, GFLOP/s, validação"]
     E --> F
     F --> G["cpu-gpu-JOBID.out"]
-    G --> H["consolidar_resultados.sh"]
-    H --> I["analisar_cpu_gpu.py<br/>regex + mediana"]
+    G --> H["slurm/consolidar_resultados.sh"]
+    H --> I["slurm/analisar_cpu_gpu.py<br/>regex + mediana"]
     I --> J["resultados_detalhados.csv<br/>execucoes.csv<br/>4 gráficos PNG<br/>relatorio.md"]
 
     style A fill:#e8eefc,stroke:#4a6fa5
@@ -420,7 +420,6 @@ Os dois arquivos são **duas expressões do mesmo experimento** e devem ser lido
 ### Anexo — como reproduzir
 
 ```bash
-sbatch slurm/comparativo_cpu_gpu.slurm
-./consolidar_resultados.sh              # usa cpu-gpu-*.out do diretório atual
-# saídas em ./resultados_cpu_gpu/
+sbatch slurm/comparativo_cpu_gpu.slurm     # submeter da RAIZ do repositório
+slurm/consolidar_resultados.sh --dir slurm --saida slurm/resultados_cpu_gpu26514
 ```

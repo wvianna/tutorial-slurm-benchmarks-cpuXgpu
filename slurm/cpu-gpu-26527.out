@@ -1,0 +1,38 @@
+==========================================
+COMPARATIVO CPU vs GPU - HPC
+==========================================
+Host: pedro-alvares-cabral
+Job ID: 26527
+CPUs alocadas: 8
+GPUs alocadas: 0
+CUDA_VISIBLE_DEVICES: 0
+
+Informacoes da GPU:
+Tue Dec  1 10:01:49 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 550.54.14              Driver Version: 550.54.14      CUDA Version: 12.4     |
+|-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A2                      On  |   00000000:41:00.0 Off |                    0 |
+|  0%   33C    P8              8W /   60W |       0MiB /  15356MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+                                                                                         
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI        PID   Type   Process name                              GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+
+==========================================
+COMPILACAO
+==========================================
+Compilando CPU com GCC + OpenMP...
+g++: error: cpu_openmp.cpp: No such file or directory
+g++: fatal error: no input files
+compilation terminated.

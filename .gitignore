@@ -1,0 +1,106 @@
+# ======================================================================
+# Benchmark HPC — CPU (OpenMP) vs GPU (CUDA)
+# .gitignore adaptado a este projeto: C++/OpenMP, CUDA, SLURM,
+# Python (análise) e LaTeX (artigo).
+# ======================================================================
+
+# ---------- Binários compilados --------------------------------------
+# Artefatos de build do job (g++/nvcc) — reproduzíveis via .slurm
+cpu_openmp
+gpu_cuda
+*.o
+*.obj
+*.a
+*.so
+*.so.*
+*.dylib
+*.exe
+
+# Artefatos de build do PlatformIO — mantidos caso o firmware embarcado
+# (ver AGENTS.md) seja incorporado a este repositório no futuro
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# ---------- Python ---------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# ---------- LaTeX (artigo/) ------------------------------------------
+# Auxiliares de compilação: nunca versionar, sempre regenerar.
+artigo/build/
+artigo/*.aux
+artigo/*.bbl
+artigo/*.bcf
+artigo/*.blg
+artigo/*.fdb_latexmk
+artigo/*.fls
+artigo/*.lof
+artigo/*.log
+artigo/*.lot
+artigo/*.nav
+artigo/*.run.xml
+artigo/*.snm
+artigo/*.synctex.gz
+artigo/*.toc
+artigo/*.vrb
+artigo/*.xdv
+artigo/*.out
+# NOTA: "*.out" NÃO é ignorado globalmente — os arquivos cpu-gpu-*.out
+# são a evidência bruta do job SLURM e devem ser versionados.
+
+# ---------- SLURM ----------------------------------------------------
+# Saída padrão do escalonador (distinta dos resultados consolidados)
+slurm-*.out
+core.*
+*.core
+
+# ---------- Resultados e artefatos derivados -------------------------
+# Arquivos compactados de resultados: reproduzíveis, não versionar.
+# (os .csv, .md e .png em resultados_cpu_gpu/ são mantidos como evidência)
+*.tar.gz
+*.tgz
+resultados_cpu_gpu.tar.gz
+
+# ---------- Sistema operacional --------------------------------------
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# ---------- Editores e IDE -------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.settings/
+.classpath
+*.code-workspace
+
+# ---------- Logs e temporários ---------------------------------------
+*.log
+*.tmp
+*.temp
+*.bak
+*.orig
+*.rej
+nohup.out

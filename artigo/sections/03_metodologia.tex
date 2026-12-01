@@ -1,0 +1,213 @@
+\section{Materiais e métodos}
+\label{sec:metodologia}
+
+\subsection{Ambiente experimental}
+
+O experimento foi empacotado como um \emph{job} SLURM
+(\texttt{comparativo\_cpu\_gpu.slurm}, em \texttt{slurm/}) que compila
+e executa as duas implementações no mesmo nó, garantindo que ambas usem
+o mesmo binário recém-gerado, a mesma máquina e a mesma janela de
+tempo. A \cref{tab:ambiente} resume o ambiente registrado. Observa-se
+explicitamente o que \emph{não} foi registrado: o modelo da CPU e sua
+frequência de operação não constam no log do \emph{job}, o que impede
+qualquer cálculo de eficiência da CPU contra um pico teórico.
+
+\begin{table}[H]
+\centering
+\caption{Ambiente experimental registrado no \emph{job} SLURM 26514.}
+\label{tab:ambiente}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Item & Valor \\
+\midrule
+Escalonador / \emph{job} & SLURM, \emph{job} 26514 \\
+Nó de execução & \texttt{pedro-alvares-cabral} \\
+CPUs alocadas & 8 (\texttt{--cpus-per-task=8}) \\
+GPUs alocadas & 1 (\texttt{--gres=gpu:1}) \\
+Dispositivo GPU & NVIDIA A2, 15\,356\,MiB, 60\,W \\
+Driver / CUDA & 550.54.14 / CUDA 12.4 \\
+Compilador CPU & \texttt{g++ -O3 -march=native -fopenmp} \\
+Compilador GPU & \texttt{nvcc -O3 -arch=sm\_86} \\
+Threads OpenMP & 8 (\texttt{OMP\_NUM\_THREADS}) \\
+Política OpenMP & \texttt{OMP\_DYNAMIC=FALSE}, \texttt{PROC\_BIND=close},
+                   \texttt{PLACES=cores} \\
+Dimensões testadas & $N \in \{1024,\ 2048,\ 3072\}$ \\
+Precisão & \texttt{float} (FP32) \\
+Modelo da CPU & \textbf{[NÃO REGISTRADO NO LOG]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Implementações}
+
+As duas implementações partem do mesmo contrato: recebem $N$ por linha
+de comando (\emph{default} 1024), preenchem $\mathbf{A}$ com
+\texttt{1.0f}, $\mathbf{B}$ com \texttt{2.0f} e $\mathbf{C}$ com
+\texttt{0.0f}, e verificam que todos os elementos de $\mathbf{C}$ valem
+$2N$, retornando código de saída diferente de zero em caso de falha. A
+\cref{tab:estrutural} contrasta as escolhas de implementação.
+
+\begin{table}[H]
+\centering
+\caption{Comparação estrutural das duas implementações.}
+\label{tab:estrutural}
+\small
+\begin{tabular}{@{}p{0.30\linewidth}p{0.30\linewidth}p{0.30\linewidth}@{}}
+\toprule
+Aspecto & CPU (\texttt{cpu\_openmp.cpp}) & GPU (\texttt{gpu\_cuda.cu}) \\
+\midrule
+Expressão do paralelismo
+  & \texttt{omp parallel for} com \texttt{schedule(static)}
+  & \texttt{dim3 threads(16,16)} e grade $\lceil N/16\rceil^2$ \\
+Granularidade
+  & 1 \emph{thread} = 1 linha de $\mathbf{C}$ ($N^2$ FLOPs)
+  & 1 \emph{thread} = 1 elemento $C_{ij}$ ($2N$ FLOPs) \\
+Memória
+  & \texttt{std::vector} no \emph{host}
+  & \texttt{std::vector} + \texttt{cudaMalloc} no dispositivo \\
+Tratamento de erro
+  & Não instrumentado
+  & Macro \texttt{CUDA\_CHECK} em toda chamada \\
+Desalocação
+  & RAII
+  & \texttt{cudaEventDestroy} + \texttt{cudaFree} explícitos \\
+Tempos medidos
+  & 1 intervalo (\texttt{steady\_clock})
+  & 2 intervalos: \emph{kernel} (eventos CUDA) e total \\
+Otimizações de memória
+  & Nenhuma (\emph{blocking} ausente)
+  & Nenhuma (\emph{shared-memory tiling} ausente) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ambas são, portanto, \emph{ingênuas} no mesmo grau. Essa escolha é
+deliberada: ela iguala a distância de cada implementação ao seu
+respectivo pico e permite atribuir as diferenças observadas à
+arquitetura, e não a otimizações assimétricas. O custo é que os
+números absolutos reportados \emph{não} representam o potencial das
+plataformas.
+
+\subsection{Instrumentação e métricas}
+\label{sec:instrumentacao}
+
+A instrumentação difere entre as plataformas por uma razão técnica: os
+lançamentos de \emph{kernel} CUDA são assíncronos, de modo que medir o
+\emph{kernel} com um relógio de \emph{host} mediria apenas o tempo de
+enfileiramento. Por isso a GPU usa eventos CUDA, que são registrados no
+próprio \emph{stream} de execução. A \cref{fig:linhadotempo} ilustra a
+linha do tempo e a fronteira de cada cronômetro.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  x=0.95cm, y=1cm,
+  etiqueta/.style={font=\scriptsize},
+  bloco/.style={draw, rounded corners=2pt, minimum height=0.8cm,
+                inner sep=3pt, font=\scriptsize\ttfamily},
+]
+  % chave externa: tempo total
+  \draw[decorate, decoration={brace, amplitude=5pt}, thick]
+        (0,1.68) -- (10,1.68);
+
+  % chave interna: tempo de kernel
+  \draw[decorate, decoration={brace, amplitude=5pt, mirror}, thick]
+        (3.8,0.15) -- (7.6,0.15);
+
+  % blocos
+  \node[bloco, fill=blue!8, minimum width=1.7cm] at (0.9,1.0) {H2D A,B};
+  \node[bloco, fill=red!10, minimum width=3.3cm] at (5.7,1.0) {matmul};
+  \node[bloco, fill=blue!8, minimum width=1.4cm] at (8.9,1.0) {D2H C};
+
+  % marcas de evento
+  \draw[->, thick] (3.8,1.45) -- (3.8,0.55);
+  \draw[->, thick] (7.6,1.45) -- (7.6,0.55);
+  \node[etiqueta, anchor=south] at (3.8,1.52) {\texttt{start}};
+  \node[etiqueta, anchor=south] at (7.6,1.52) {\texttt{stop}};
+
+  % anotações curtas
+  \node[etiqueta, anchor=north west] at (0,-0.22) {fora da medição};
+  \node[etiqueta, anchor=north east] at (10,-0.22) {fora da medição};
+  \node[etiqueta, anchor=south] at (5.7,-0.62) {eventos CUDA};
+\end{tikzpicture}
+\caption{Linha do tempo da medição na GPU. A chave externa delimita o
+tempo total (\texttt{steady\_clock}: transferências H2D, \emph{kernel} e
+D2H); a chave interna, o tempo de \emph{kernel} isolado por eventos
+CUDA. Na CPU existe um único intervalo, envolvendo apenas o laço de
+cálculo.}
+\label{fig:linhadotempo}
+\end{figure}
+
+As métricas reportadas são: tempo de CPU $T_{\text{cpu}}$, tempo de
+\emph{kernel} $T_{\text{kernel}}$, tempo total de GPU
+$T_{\text{gpu}}^{\text{total}}$, GFLOP/s segundo a
+\cref{eq:gflops} e \textit{speedup} segundo a \cref{eq:speedup}. A
+composição do tempo de GPU é expressa pela fração
+\begin{equation}
+  f_{\text{transf}} =
+  \frac{T_{\text{gpu}}^{\text{total}} - T_{\text{kernel}}}
+       {T_{\text{gpu}}^{\text{total}}},
+  \label{eq:ftransf}
+\end{equation}
+que quantifica o preço do barramento no tempo até o resultado.
+
+\subsection{Procedimento e consolidação}
+
+Para cada $N$, o \emph{script} executa a versão CPU e, em seguida, a
+versão GPU, e o \emph{stdout} completo do \emph{job} é gravado em
+\texttt{slurm/cpu-gpu-26514.out}. Esse arquivo é então interpretado por
+\texttt{slurm/analisar\_cpu\_gpu.py}, que extrai as métricas por
+expressão regular, calcula medianas por dimensão e emite o CSV
+consolidado. As figuras deste artigo são geradas por
+\texttt{scripts/gerar\_figuras.py} \emph{a partir desse CSV}. Não há
+etapa de transcrição manual de valores, o que elimina uma fonte comum de
+erro.
+
+Cada par (implementação, dimensão) foi executado \textbf{uma única
+vez}, sem aquecimento e sem repetições. As consequências dessa escolha
+são discutidas na \cref{sec:ameacas}.
+
+\subsection{Ameaças à validade}
+\label{sec:ameacas}
+
+Seguindo a prática de reportar limitações de forma explícita, enumeram-se
+as ameaças identificadas. Elas condicionam a interpretação dos
+resultados e estão refletidas na \cref{sec:discussao}.
+
+\begin{enumerate}
+  \item \textbf{Validação quase tautológica.} Com $\mathbf{A}$ e
+        $\mathbf{B}$ constantes, \emph{todos} os elementos de
+        $\mathbf{C}$ valem $2N$. Um erro na indexação --- por exemplo,
+        trocar linha e coluna --- produziria o \emph{mesmo} resultado e
+        passaria no teste. Além disso, $2N \le 6144$ é exatamente
+        representável em FP32 e a soma de \texttt{2.0f} repetida é
+        exata, logo \texttt{max\_error} $= 0$ é o resultado esperado
+        por construção, e não evidência de qualidade numérica.
+  \item \textbf{Ausência de repetições.} Não há aquecimento nem
+        múltiplas execuções; não é possível reportar desvio padrão,
+        intervalo de confiança ou coeficiente de variação. A mediana
+        calculada pelo consolidador coincide, portanto, com o valor
+        único.
+  \item \textbf{Frequência e temperatura não controladas.} Não há
+        registro do \emph{clock} efetivo da CPU ou da GPU durante a
+        execução, nem de eventos de limitação térmica.
+  \item \textbf{Sem contadores de hardware.} As explicações de gargalo
+        de memória (cache, TLB, ILP) são \emph{inferências} a partir de
+        tempos, não medições. Não se coletou \texttt{perf}/\texttt{ncu}.
+  \item \textbf{Modelo da CPU desconhecido.} Sem o modelo e a frequência
+        da CPU não se pode calcular a eficiência da implementação
+        OpenMP contra um pico teórico, ao contrário do que se faz para
+        a GPU.
+  \item \textbf{Escopo restrito.} Um único dispositivo, um único
+        tamanho de bloco ($16\times16$), uma única política de
+        \emph{schedule} e um único intervalo de $N$. Não há
+        comparação com bibliotecas otimizadas (cuBLAS, OpenBLAS), o que
+        impediria estimar o teto prático de cada plataforma.
+  \item \textbf{Assimetria de instrumentação.} A GPU tem duas métricas
+        de tempo e a CPU apenas uma. Comparar $T_{\text{cpu}}$ com
+        $T_{\text{kernel}}$ é legítimo do ponto de vista do
+        \emph{cálculo}; comparar com $T_{\text{gpu}}^{\text{total}}$ é
+        mais justo do ponto de vista do \emph{tempo até o resultado}.
+        Ambas as leituras são apresentadas.
+\end{enumerate}

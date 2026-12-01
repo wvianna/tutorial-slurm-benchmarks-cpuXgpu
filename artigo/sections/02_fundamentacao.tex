@@ -1,0 +1,124 @@
+\section{Fundamentação teórica}
+\label{sec:fundamentacao}
+
+\subsection{Custo computacional e intensidade aritmética}
+
+A multiplicação de matrizes quadradas de ordem $N$ é definida por
+\begin{equation}
+  C_{ij} = \sum_{k=1}^{N} A_{ik}\,B_{kj},
+  \qquad i,j \in \{1,\dots,N\},
+  \label{eq:matmul}
+\end{equation}
+e executa exatamente $N^3$ multiplicações e $N^3$ adições, ou seja,
+\begin{equation}
+  W(N) = 2N^{3}\ \text{FLOPs}.
+  \label{eq:flops}
+\end{equation}
+A quantidade de dados manipulada é $\Theta(N^2)$: três matrizes em
+precisão simples, o que corresponde a
+\begin{equation}
+  M(N) = 3 \cdot 4N^{2} = 12N^{2}\ \text{bytes}.
+  \label{eq:bytes}
+\end{equation}
+A \emph{intensidade aritmética} ideal, definida como a razão entre
+operações e bytes movidos, é portanto
+\begin{equation}
+  I(N) = \frac{W(N)}{M(N)} = \frac{2N^{3}}{12N^{2}} = \frac{N}{6}
+  \ \ \text{FLOP/byte}.
+  \label{eq:intensidade}
+\end{equation}
+Para $N=1024$ tem-se $I \approx 171$\,FLOP/byte; para $N=3072$,
+$I = 512$\,FLOP/byte. Como esses valores excedem em muito a razão
+pico-de-cálculo/pico-de-banda de qualquer acelerador moderno, a
+operação \emph{deveria} ser limitada por cálculo --- desde que a
+implementação explore o reúso de dados implícito na
+\cref{eq:matmul}\cite{williams2009roofline}.
+
+\subsection{Desempenho e \textit{speedup}}
+
+O desempenho é expresso em GFLOP/s,
+\begin{equation}
+  P = \frac{2N^{3}}{t \cdot 10^{6}},
+  \label{eq:gflops}
+\end{equation}
+com $t$ em milissegundos, e o \textit{speedup} da GPU sobre a CPU é
+\begin{equation}
+  S = \frac{T_{\text{cpu}}}{T_{\text{gpu}}}.
+  \label{eq:speedup}
+\end{equation}
+A eficiência relativa ao pico teórico $P_{\max}$ do dispositivo é
+\begin{equation}
+  E = \frac{P}{P_{\max}} \times 100\%.
+  \label{eq:eficiencia}
+\end{equation}
+Quando a GPU é usada por meio de transferências explícitas, convém
+distinguir
+\begin{equation}
+  T_{\text{gpu}}^{\text{total}} = T_{\text{H2D}} + T_{\text{kernel}}
+  + T_{\text{D2H}},
+  \label{eq:total}
+\end{equation}
+o que produz dois valores de \textit{speedup} distintos: o de
+\emph{kernel} (generoso) e o total (conservador).
+
+\subsection{Modelo Roofline}
+
+O modelo Roofline \cite{williams2009roofline} limita o desempenho
+atingível por
+\begin{equation}
+  P \le \min\bigl(P_{\max},\ B_{\max} \cdot I\bigr),
+  \label{eq:roofline}
+\end{equation}
+em que $B_{\max}$ é a banda de memória de pico. O ponto de joelho ocorre
+em $I_{\text{joelho}} = P_{\max}/B_{\max}$. Para a GPU utilizada
+($P_{\max} \approx 4{,}5$\,TFLOP/s e $B_{\max} \approx 200$\,GB/s,
+valores de \emph{datasheet} a validar), o joelho fica em
+$\approx 22{,}5$\,FLOP/byte --- muito abaixo da intensidade ideal do
+problema. A distância entre o ponto medido e a linha do Roofline mede,
+portanto, a ineficiência \emph{da implementação}, não a falta de
+hardware.
+
+\subsection{Modelo de execução OpenMP}
+
+OpenMP \cite{openmp2023spec,chapman2008usingomp} adota o modelo
+\emph{fork-join} de memória compartilhada: a diretiva
+\texttt{\#pragma omp parallel for} distribui iterações de um laço entre
+um conjunto fixo de \emph{threads}, e há uma barreira implícita ao final
+da região paralela. O espaço de endereçamento é único e compartilhado,
+de modo que não existe custo de transferência de dados. As limitações
+aparecem em dois pontos: o número de trabalhadores é fixo (tipicamente
+igual ao número de núcleos físicos) e o desempenho é muito sensível à
+localidade de cache do laço interno.
+
+\subsection{Modelo SIMT da CUDA}
+
+A CUDA \cite{nvidia2024cudaguide,kirk2022pmpp} organiza a execução em
+uma grade de blocos; cada bloco contém um número fixo de \emph{threads}
+lógicas, agrupadas em \emph{warps} de 32. O hardware mantém muitos warps
+residentes por \emph{streaming multiprocessor} e troca entre eles para
+esconder a latência de memória --- mecanismo que a CPU multicore não
+possui na mesma escala. Em contrapartida, a memória do dispositivo é
+fisicamente separada da memória do \emph{host}, o que impõe as
+transferências contabilizadas na \cref{eq:total} e faz do barramento
+(PCIe) um recurso de primeira classe no orçamento de tempo.
+
+\subsection{Efeito do padrão de acesso à memória}
+
+A ordem dos laços determina o padrão de acesso e, com ele, o desempenho.
+Na forma canônica $i$--$j$--$k$,
+\begin{center}
+\small
+\begin{tabular}{@{}l@{}}
+\texttt{for i:}\\
+\texttt{\ \ for j:}\\
+\texttt{\ \ \ \ for k: sum += A[i*N+k] * B[k*N+j]},
+\end{tabular}
+\end{center}
+o acesso a $\mathbf{A}$ é sequencial (bom), mas o acesso a $\mathbf{B}$
+salta $N$ elementos a cada iteração de $k$: para $N \ge 16$ em precisão
+simples, cada acesso toca uma linha de cache distinta. O resultado é
+baixa localidade espacial e pressão sobre a TLB. A transformação
+clássica é o \emph{blocking} \cite{lam1991cache}, que particiona as
+matrizes em blocos que cabem no cache, ou a reordenação para
+$i$--$k$--$j$, que torna o acesso a $\mathbf{B}$ sequencial ao custo de
+acumular em $\mathbf{C}$.

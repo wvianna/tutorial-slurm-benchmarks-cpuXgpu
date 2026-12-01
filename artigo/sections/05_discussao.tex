@@ -1,0 +1,185 @@
+\section{Discussão}
+\label{sec:discussao}
+
+\subsection{O resultado era esperado?}
+
+Sim, em ordem de grandeza. Para multiplicação de matrizes densas em
+FP32 com \emph{kernels} ingênuos e $N$ na casa dos milhares, a
+literatura reporta \textit{speedups} GPU/CPU que vão de algumas dezenas
+a algumas centenas de vezes, com forte dependência do dispositivo e do
+número de núcleos de CPU \cite{kirk2022pmpp,hennessy2019caqa}. Os
+$78{,}6\times$ a $100{,}2\times$ observados situam-se nessa faixa.
+
+O que não é esperado --- e é o achado mais informativo deste trabalho
+--- é a \emph{estabilidade} do desempenho da GPU em $6\%$ do pico
+enquanto o \textit{speedup} ainda cresce. Isso mostra que o
+\textit{speedup} não mede a qualidade da implementação na GPU; mede a
+razão entre duas ineficiências. Um \emph{kernel} melhor poderia elevar
+o \textit{speedup} em uma ordem de grandeza sem que a CPU mudasse de
+comportamento.
+
+\subsection{Fatores que explicam os números}
+
+\begin{enumerate}
+  \item \textbf{Paralelismo expresso.} A GPU expõe de $131$ mil a
+        $1{,}18$ milhão de vezes mais \emph{threads} lógicas que a CPU
+        (\cref{fig:paralelismo}). É o fator dominante e o mais citado,
+        mas não é suficiente para explicar a eficiência baixa.
+  \item \textbf{Ocultamento de latência por hardware.} O
+        \emph{streaming multiprocessor} mantém dezenas de \emph{warps}
+        residentes e alterna entre eles, absorvendo a latência de
+        memória que penaliza a CPU. Isso explica por que a GPU
+        \emph{não degrada} com $N$, ao contrário da CPU.
+  \item \textbf{Padrão de acesso favorável por construção.} A
+        indexação \texttt{col = blockIdx.x * 16 + threadIdx.x} faz com
+        que \emph{threads} consecutivas de um \emph{warp} leiam
+        \texttt{B[k*N+col]} de forma contígua (acesso coalescido),
+        enquanto \texttt{A[row*N+k]} é idêntico para toda uma linha do
+        bloco e é servido por \emph{broadcast}. A GPU obteve, de graça,
+        o que a CPU precisaria de \emph{blocking} para obter.
+  \item \textbf{Amortização das transferências.} Como o cálculo é
+        $O(N^3)$ e a transferência é $O(N^2)$, a fração
+        $f_{\text{transf}}$ cai de $12{,}8\%$ para $4{,}1\%$
+        (\cref{fig:composicao}). O crescimento do \textit{speedup} total
+        com $N$ deve-se sobretudo a esse efeito somado à degradação da
+        CPU.
+  \item \textbf{Limiar de cache na CPU.} A queda de $13{,}4\%$ no
+        desempenho da CPU entre $N=1024$ e $N=2048$, seguida de platô,
+        é compatível com a matriz $\mathbf{B}$ deixando de caber no
+        cache de último nível. É a manifestação prática do problema
+        descrito por Lam et al. \cite{lam1991cache}.
+\end{enumerate}
+
+\subsection{Banda efetiva de transferência (derivada)}
+\label{sec:banda}
+
+Um indicador adicional pode ser derivado dos próprios tempos. Se as
+transferências movem exatamente três matrizes --- duas H2D e uma D2H ---
+então
+\begin{equation}
+  B_{\text{efet}} = \frac{3 \cdot 4N^{2}}
+                        {T_{\text{gpu}}^{\text{total}} - T_{\text{kernel}}}
+  \label{eq:befetiva}
+\end{equation}
+fornece a banda efetiva do barramento. Aplicando a
+\cref{eq:befetiva} aos dados da \cref{tab:resultados} obtêm-se,
+respectivamente, $11{,}03$, $12{,}45$ e $12{,}79$\,GB/s para
+$N=1024$, $2048$ e $3072$.
+
+\begin{table}[H]
+\centering
+\caption{Banda efetiva de transferência derivada da
+\cref{eq:befetiva} (valor derivado, não medido diretamente).}
+\label{tab:banda}
+\small
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+$N$ & Bytes transferidos & $T_{\text{gpu}}^{\text{total}} - T_{\text{kernel}}$
+    & $B_{\text{efet}}$ \\
+    & (MB) & (ms) & (GB/s) \\
+\midrule
+1024 &  $12{,}58$ & $1{,}141$ & $11{,}03$ \\
+2048 &  $50{,}33$ & $4{,}042$ & $12{,}45$ \\
+3072 & $113{,}25$ & $8{,}857$ & $12{,}79$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A convergência para $\approx 12{,}8$\,GB/s é notável: sugere um
+limitante de barramento estável, e não um problema de escalabilidade.
+Duas leituras são possíveis e o log \emph{não} permite escolher entre
+elas, pois a largura do \emph{link} PCIe não foi registrada
+\textbf{[NÃO REGISTRADO]}: (i) o dispositivo está em um \emph{link}
+PCIe Gen4 $\times8$ (teórico $\approx 15{,}75$\,GB/s), caso em que a
+eficiência seria alta; ou (ii) está em Gen4 $\times16$ e as cópias
+síncronas de memória paginada, que exigem um \emph{staging buffer}
+intermediário, consomem cerca de metade da banda. A segunda hipótese é
+a mais provável em código que usa \texttt{cudaMemcpy} síncrono
+\cite{nvidia2024cudaguide}, mas permanece uma hipótese.
+
+\subsection{Comparação com a literatura e implicações}
+
+O achado de que ambas as implementações ficam abaixo de $7\%$ do pico
+respectivo é consistente com o modelo Roofline
+\cite{williams2009roofline}: implementações sem reúso explícito de dados
+não alcançam o teto de cálculo, independentemente da plataforma. Em
+produção, a multiplicação de matrizes é resolvida por bibliotecas
+(\emph{cuBLAS} na GPU, \emph{OpenBLAS}/MKL na CPU) que aplicam
+\emph{blocking} recursivo, \emph{shared memory}, múltiplos acumuladores
+e, no caso de \emph{tensor cores}, precisões reduzidas
+\cite{kirk2022pmpp,lam1991cache}. Comparar implementações ingênuas é,
+portanto, um exercício de \emph{arquitetura}, não de \emph{engenharia de
+desempenho}.
+
+A consequência prática para projetos de HPC e de aprendizado de máquina
+é dupla. Primeiro, a decisão de migrar para GPU deve ser tomada em
+função de $f_{\text{transf}}$ e da intensidade aritmética, não do
+tamanho do dispositivo. Segundo, o ganho marginal de GPU sobre GPU
+otimizada costuma ser maior que o ganho de CPU sobre GPU ingênua: o
+esforço de otimização tem retorno decrescente na ordem arquitetura
+$\rightarrow$ algoritmo $\rightarrow$ micro-otimização, e este
+experimento cobre apenas o primeiro nível.
+
+\subsection{Limitações deste estudo}
+
+As sete ameaças da \cref{sec:ameacas} permanecem válidas e limitam o
+alcance das conclusões. Em particular:
+
+\begin{itemize}
+  \item A validação não distingue uma implementação correta de uma
+        transposição sistemática de índices; os resultados de
+        \emph{desempenho} são válidos, mas a certificação de
+        \emph{corretude} é fraca.
+  \item Com uma execução por ponto, não há como separar ruído de
+        medição de efeito real. Os desvios de $0{,}3\%$ a $0{,}9\%$
+        na \cref{tab:escalabilidade} estão, plausivelmente, dentro do
+        ruído --- o que não invalida a conclusão estrutural, mas impede
+        afirmações finas.
+  \item A ausência de contadores de hardware mantém como hipótese a
+        explicação por \emph{cache} para a queda da CPU.
+  \item O modelo da CPU não registrado impede qualquer afirmação sobre
+        eficiência da implementação OpenMP.
+\end{itemize}
+
+\subsection{Melhorias propostas}
+
+As melhorias abaixo são ordenadas por relação entre ganho esperado e
+esforço, e todas são verificáveis com a mesma infraestrutura de medição
+já existente.
+
+\begin{enumerate}
+  \item \textbf{Corrigir a validação} (prioridade alta, custo baixo):
+        preencher $\mathbf{A}$ e $\mathbf{B}$ com valores
+        pseudoaleatórios e comparar contra uma referência calculada em
+        CPU com precisão dupla, reportando erro relativo máximo e norma
+        de Frobenius do resíduo.
+  \item \textbf{Reordenar os laços da CPU} (prioridade alta, custo
+        baixo): adotar a forma $i$--$k$--$j$ ou \emph{blocking} por
+        blocos que caibam no cache \cite{lam1991cache}. Espera-se
+        ganho de uma ordem de grandeza em GFLOP/s apenas por
+        localidade.
+  \item \textbf{Aplicar \emph{tiling} em memória compartilhada no
+        \emph{kernel}} (prioridade alta, custo médio): blocos
+        $16\times16$ com $\mathbf{A}$ e $\mathbf{B}$ carregados em
+        \texttt{\_\_shared\_\_}, mais múltiplos acumuladores para
+        quebrar a cadeia de dependência.
+  \item \textbf{Usar memória fixada e cópias assíncronas} (prioridade
+        média, custo médio): \texttt{cudaMallocHost} com
+        \texttt{cudaMemcpyAsync} e dois \emph{streams} reduziria a
+        parcela $f_{\text{transf}}$ e permitiria sobrepor transferência
+        e cálculo.
+  \item \textbf{Repetir as medições} (prioridade média, custo baixo):
+        no mínimo 10 execuções por ponto, com aquecimento, reportando
+        mediana, intervalo interquartil e coeficiente de variação.
+  \item \textbf{Registrar o ambiente completo} (prioridade média,
+        custo baixo): incluir no \emph{job} a saída de
+        \texttt{lscpu}, a frequência efetiva, a largura do \emph{link}
+        PCIe (\texttt{nvidia-smi -q}) e a versão do compilador.
+  \item \textbf{Comparar com bibliotecas otimizadas} (prioridade baixa,
+        custo baixo): \emph{cuBLAS} e \emph{OpenBLAS} estabeleceriam o
+        teto prático de cada plataforma e dariam sentido absoluto aos
+        GFLOP/s.
+  \item \textbf{Coletar contadores} (prioridade baixa, custo alto):
+        \texttt{perf stat} na CPU e \texttt{ncu} na GPU confirmariam ou
+        refutariam as hipóteses de \emph{cache} e de ILP.
+\end{enumerate}

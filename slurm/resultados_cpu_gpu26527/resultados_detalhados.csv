@@ -1,0 +1,4 @@
+﻿arquivo;job_id;host;cpus;gpus;gpu;cuda;driver;n;cpu_ms;gpu_kernel_ms;gpu_total_ms;cpu_gflops;gpu_gflops;speedup_kernel;speedup_total;cpu_validacao;gpu_validacao
+cpu-gpu-26514.out;26514;pedro-alvares-cabral;8.0;1.0;NVIDIA A2;12.4;550.54.14;1024;699.037;7.754;8.895;3.07;276.95;90.15179262316225;78.5876335019674;OK;OK
+cpu-gpu-26514.out;26514;pedro-alvares-cabral;8.0;1.0;NVIDIA A2;12.4;550.54.14;2048;6465.321;61.493;65.535;2.66;279.38;105.13913778804091;98.65447470817121;OK;OK
+cpu-gpu-26514.out;26514;pedro-alvares-cabral;8.0;1.0;NVIDIA A2;12.4;550.54.14;3072;21628.654;206.965;215.822;2.68;280.15;104.5039209528181;100.2152421903235;OK;OK

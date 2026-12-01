@@ -1,0 +1,69 @@
+\section{Introdução}
+\label{sec:introducao}
+
+A multiplicação de matrizes densas, $\mathbf{C} \leftarrow \mathbf{A}\mathbf{B}$
+com $\mathbf{A}, \mathbf{B} \in \mathbb{R}^{N \times N}$, é uma das poucas
+operações computacionais que aparece praticamente intacta em todos os
+níveis da pilha de HPC: é o núcleo dos solvers de álgebra linear, das
+transformadas de Fourier, das camadas totalmente conectadas e das
+operações de atenção em redes neurais. Por isso ela é, há décadas, o
+\textit{benchmark} canônico para comparar arquiteturas
+\cite{hennessy2019caqa,kirk2022pmpp}.
+
+O problema prático que motiva este trabalho é simples de enunciar: dado
+o mesmo algoritmo e o mesmo volume de dados, quanto se ganha migrando a
+execução de uma CPU multicore para uma GPU, e de onde exatamente vem
+esse ganho? A resposta ingênua --- ``a GPU tem mais núcleos'' --- é
+insuficiente, porque esconde três efeitos distintos que costumam ser
+confundidos em relatos informais de \textit{benchmark}: (i) o
+\textbf{paralelismo massivo} disponível no dispositivo; (ii) o
+\textbf{custo de mover os dados} entre memória do \textit{host} e
+memória do dispositivo, que a CPU não paga; e (iii) o \textbf{padrão de
+acesso à memória}, que pode transformar um problema limitado por
+cálculo em um problema limitado por memória.
+
+A lacuna que este artigo ataca é metodológica. Comparações didáticas de
+CPU versus GPU frequentemente reportam apenas um número de
+\textit{speedup}, sem separar o tempo de \emph{kernel} do tempo total,
+sem declarar qual parcela corresponde a transferências e sem explicitar
+as limitações do teste de validação empregado. Isso torna os resultados
+difíceis de auditar e fácil de superinterpretar.
+
+\subsection*{Objetivo}
+
+Comparar experimentalmente duas implementações da multiplicação de
+matrizes densas em precisão simples --- uma paralelizada com OpenMP em 8
+núcleos de CPU e outra implementada como \emph{kernel} CUDA ---
+executadas sob o mesmo escalonador, no mesmo nó, com as mesmas entradas,
+para $N \in \{1024, 2048, 3072\}$, quantificando
+\textit{speedup}, eficiência contra o pico teórico, composição do tempo
+de GPU e escalabilidade.
+
+\subsection*{Contribuições}
+
+\begin{enumerate}
+  \item Um \textit{pipeline} reprodutível, em que a medição, a
+        consolidação e a geração das figuras são automatizadas a partir
+        dos dados brutos do \emph{job}, sem transcrição manual de
+        valores.
+  \item A separação explícita entre \emph{tempo de kernel} e
+        \emph{tempo total} da GPU, com quantificação da parcela
+        atribuída a transferências ($12{,}8\%$ em $N=1024$ e $4{,}1\%$
+        em $N=3072$).
+  \item A análise da escalabilidade das duas curvas contra uma
+        referência $O(N^3)$, mostrando que o ganho de \textit{speedup}
+        com $N$ decorre menos da GPU e mais da degradação relativa da
+        CPU.
+  \item Documentação honesta das \textbf{ameaças à validade} do
+        experimento, incluindo o caráter quase tautológico do critério
+        de validação adotado.
+\end{enumerate}
+
+\subsection*{Organização}
+
+A \cref{sec:fundamentacao} apresenta a fundamentação teórica e os
+modelos de execução das duas plataformas. A
+\cref{sec:metodologia} descreve o ambiente, as implementações, a
+instrumentação e as ameaças à validade. A \cref{sec:resultados} reporta
+os resultados. A \cref{sec:discussao} interpreta os achados e os compara
+com a literatura. A \cref{sec:conclusao} conclui.

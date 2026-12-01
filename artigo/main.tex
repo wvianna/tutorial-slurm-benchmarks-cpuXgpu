@@ -1,0 +1,162 @@
+% ======================================================================
+% Artigo científico — CPU (OpenMP) vs GPU (CUDA) em multiplicação de
+% matrizes densas. Projeto: benchmarks/hpc-ia
+%
+% Compilação (ver artigo/README.md):
+%   latexmk -pdf -interaction=nonstopmode main.tex
+%   ou: pdflatex main && bibtex main && pdflatex main && pdflatex main
+% ======================================================================
+\documentclass[11pt,a4paper]{article}
+
+% Ordem deliberada, exigida pelo Rocky Linux 8:
+%
+%   lmodern -> \rmfamily -> fontenc
+%
+% 1) `fontenc` termina com \fontencoding\encodingdefault\selectfont, que
+%    reageleciona a família CORRENTE (não a padrão). Se a família ainda
+%    for `cmr`, o LaTeX pede as fontes EC (ecrm1095), que NÃO são
+%    empacotadas no Rocky (nem AppStream nem EPEL).
+% 2) `lmodern` redefine \rmdefault como `lmr`, mas isso só vale para
+%    chamadas futuras de \rmfamily. O `\rmfamily` explícito aplica a
+%    troca antes do selectfont do `fontenc`, então a seleção T1 resolve
+%    para ec-lmr10 (Latin Modern, presente em texlive-lm).
+% 3) As fontes Type1 são registradas pelo mapa gerado por
+%    `updmap-user` — ver scripts/instalar_texlive_rocky.sh.
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\rmfamily
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,width=0.92\linewidth}
+
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{decorations.pathreplacing}
+\usepackage[hidelinks]{hyperref}
+
+% ----------------------------------------------------------------------
+% Referências cruzadas inteligentes.
+%
+% O `cleveref` não é empacotado nos repositórios do Rocky Linux 8
+% (AppStream/EPEL). Ele é um pacote de macros puro e foi instalado em
+% ~/texmf/tex/latex/cleveref/ por scripts/instalar_cleveref.sh.
+% Requer que o hyperref seja carregado antes.
+% ----------------------------------------------------------------------
+\usepackage{cleveref}
+
+% O cleveref não traz tradução para português; fixamos os nomes aqui.
+% (Sem isso, a saída seria "section", "figure", "equation" em inglês.)
+\crefname{section}{Seção}{Seções}
+\Crefname{section}{Seção}{Seções}
+\crefname{subsection}{Seção}{Seções}
+\Crefname{subsection}{Seção}{Seções}
+\crefname{subsubsection}{Seção}{Seções}
+\Crefname{subsubsection}{Seção}{Seções}
+\crefname{equation}{Equação}{Equações}
+\Crefname{equation}{Equação}{Equações}
+\crefname{figure}{Figura}{Figuras}
+\Crefname{figure}{Figura}{Figuras}
+\crefname{table}{Tabela}{Tabelas}
+\Crefname{table}{Tabela}{Tabelas}
+
+\usepackage{microtype}
+
+% Folga extra para justificação: o texto contém muitos caminhos
+% monoespaçados (\texttt{...}) que não quebram, e sem isto geram
+% \emph{overfull hboxes}.
+\setlength{\emergencystretch}{4em}
+
+% ----------------------------------------------------------------------
+% Título — alternativas consideradas:
+%  1. Comparação de desempenho entre CPU (OpenMP) e GPU (CUDA) na
+%     multiplicação de matrizes densas em um cluster HPC  [escolhido]
+%  2. Do laço paralelo ao grid CUDA: um estudo comparativo de desempenho
+%  3. Avaliação experimental de speedup GPU/CPU com kernels ingênuos
+% ----------------------------------------------------------------------
+\title{%
+  Comparação de Desempenho entre CPU (OpenMP) e GPU (CUDA)\\
+  na Multiplicação de Matrizes Densas em um Cluster HPC}
+
+\author{%
+  William [SOBRENOME A COMPLETAR]\thanks{%
+    [INSTITUIÇÃO A COMPLETAR] --- \texttt{[E-MAIL A COMPLETAR]}.
+    Trabalho desenvolvido no âmbito da disciplina de Computação de Alto
+    Desempenho.}}
+
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\noindent
+A multiplicação de matrizes densas é a operação elementar que sustenta
+grande parte das cargas de trabalho de HPC e de aprendizado profundo.
+Este trabalho compara experimentalmente duas implementações da mesma
+operação --- uma paralelizada com OpenMP sobre 8 núcleos de CPU e outra
+implementada como \emph{kernel} CUDA sobre uma GPU NVIDIA A2 ---
+executadas no mesmo \emph{job} de um cluster gerenciado por SLURM, com
+dimensões $N \in \{1024, 2048, 3072\}$. Ambas as implementações são
+deliberadamente ingênuas (sem \emph{blocking}/\emph{tiling}), o que
+isola o efeito da arquitetura do efeito de otimizações algorítmicas, e
+ambas são validadas contra o mesmo resultado de referência. Mediu-se o
+tempo de CPU com \texttt{std::chrono::steady\_clock}, o tempo de
+\emph{kernel} com eventos CUDA e o tempo total da GPU incluindo
+transferências. A GPU foi de $78{,}6$ a $100{,}2$ vezes mais rápida no
+tempo total, com desempenho praticamente constante (de $276{,}95$ a
+$280{,}15$\,GFLOP/s), enquanto a CPU caiu de $3{,}07$ para
+$2{,}68$\,GFLOP/s ao crescer $N$. A escalabilidade das duas curvas
+seguiu $O(N^3)$. A análise mostra que o ganho decorre do paralelismo
+massivo ($\sim\!10^6$ threads lógicas contra 8) e que ambos os códigos
+operam abaixo de $7\%$ do pico teórico do hardware, evidenciando que a
+escolha do padrão de acesso à memória pesa mais que a escolha da
+plataforma. Também se documentam as limitações metodológicas do
+experimento --- sobretudo a validação quase tautológica e a ausência de
+repetições --- e propõe-se um conjunto de melhorias verificáveis.
+\end{abstract}
+
+\noindent\textbf{Palavras-chave:}
+computação de alto desempenho; CUDA; OpenMP; multiplicação de matrizes;
+modelo Roofline; análise de desempenho.
+
+\input{sections/01_introducao}
+\input{sections/02_fundamentacao}
+\input{sections/03_metodologia}
+\input{sections/04_resultados}
+\input{sections/05_discussao}
+\input{sections/06_conclusao}
+
+\section*{Disponibilidade de código e dados}
+\addcontentsline{toc}{section}{Disponibilidade de código e dados}
+
+Todo o material é aberto e versionado no repositório do projeto:
+\texttt{cpu\_openmp.cpp} (implementação CPU), \texttt{gpu\_cuda.cu}
+(implementação GPU), \texttt{slurm/comparativo\_cpu\_gpu.slurm}
+(descrição do \emph{job}), \texttt{slurm/analisar\_cpu\_gpu.py} e
+\texttt{slurm/consolidar\_resultados.sh} (consolidação),
+\texttt{scripts/gerar\_figuras.py} (figuras) e
+\texttt{slurm/resultados\_cpu\_gpu26514/resultados\_detalhados.csv}
+(dados brutos consolidados). As figuras deste artigo são geradas por
+\texttt{scripts/gerar\_figuras.py} diretamente a partir desse CSV, sem
+etapa manual de transcrição de valores.
+
+\bibliographystyle{plain}
+% `sloppypar` permite que as entradas da bibliografia estiquem o espaço
+% entre palavras em vez de transbordar a margem (autores, títulos e
+% URLs longos não quebram em \texttt{} do estilo `plain').
+\begin{sloppypar}
+\bibliography{references}
+\end{sloppypar}
+
+\end{document}

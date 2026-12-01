@@ -1,0 +1,65 @@
+\section{Conclusão}
+\label{sec:conclusao}
+
+Este trabalho comparou duas implementações da multiplicação de matrizes
+densas em FP32 --- OpenMP em 8 núcleos de CPU e um \emph{kernel} CUDA em
+uma GPU NVIDIA A2 --- executadas no mesmo \emph{job} SLURM, com as
+mesmas entradas e o mesmo critério de validação, para
+$N \in \{1024, 2048, 3072\}$.
+
+O objetivo proposto foi atingido. A GPU foi de $78{,}59\times$ a
+$100{,}22\times$ mais rápida no tempo total e de $90{,}15\times$ a
+$105{,}14\times$ mais rápida considerando apenas o cálculo. O
+desempenho da GPU manteve-se praticamente constante ($276{,}95$ a
+$280{,}15$\,GFLOP/s), enquanto o da CPU caiu $13{,}4\%$ entre
+$N=1024$ e $N=2048$ e depois se estabilizou ($2{,}66$ a
+$2{,}68$\,GFLOP/s). As duas curvas de tempo acompanharam a referência
+$O(N^3)$, com desvio máximo de $15{,}6\%$ --- concentrado na primeira
+transição da CPU.
+
+Três conclusões merecem registro.
+
+\begin{enumerate}
+  \item \textbf{O \textit{speedup} não mede a qualidade da implementação
+        na GPU.} Ambas as implementações ficaram abaixo de $7\%$ do
+        pico teórico de seu respectivo hardware. A GPU alcançou
+        $6{,}2\%$ do pico FP32; a CPU não pôde ser avaliada nesse
+        critério por falta do modelo registrado. Um \emph{kernel}
+        otimizado elevaria o \textit{speedup} em uma ordem de grandeza
+        sem alterar o código da CPU.
+  \item \textbf{O padrão de acesso à memória pesa mais que a plataforma.}
+        O problema tem intensidade aritmética ideal de $171$ a
+        $512$\,FLOP/byte, muito acima do joelho do Roofline
+        ($\approx 22{,}5$\,FLOP/byte); deveria ser limitado por
+        cálculo. A implementação ingênua o converteu em um problema
+        limitado por latência nas duas plataformas.
+  \item \textbf{O custo de transferência é estrutural e amortizável.}
+        A fração $f_{\text{transf}}$ decaiu de $12{,}8\%$ para
+        $4{,}1\%$ porque o cálculo é $O(N^3)$ e a transferência é
+        $O(N^2)$. A banda efetiva derivada convergiu para
+        $\approx 12{,}8$\,GB/s, indicando um limitante de barramento
+        estável.
+\end{enumerate}
+
+As limitações são relevantes e foram documentadas de forma explícita:
+o critério de validação é quase tautológico e não detectaria uma
+transposição de índices; há uma única execução por ponto, sem
+aquecimento nem dispersão; não se coletaram contadores de hardware; e o
+modelo da CPU não foi registrado. As conclusões de \emph{desempenho}
+sustentam-se; as de \emph{corretude} e as afirmações finas sobre
+mecanismos de \emph{cache} permanecem como hipóteses.
+
+Como continuidade, propõem-se, em ordem de prioridade: corrigir a
+validação com dados pseudoaleatórios e referência em dupla precisão;
+reordenar os laços da CPU e aplicar \emph{tiling} em memória
+compartilhada no \emph{kernel}; adotar memória fixada e cópias
+assíncronas; repetir cada medição pelo menos dez vezes; registrar o
+ambiente completo; e comparar com \emph{cuBLAS} e \emph{OpenBLAS} para
+estabelecer o teto prático de cada plataforma.
+
+Do ponto de vista didático, o experimento cumpre seu papel: mostra, com
+números reprodutíveis, que o ganho de duas ordens de grandeza não vem de
+``a GPU ser mais rápida'', mas do paralelismo massivo combinado a um
+padrão de acesso que a arquitetura absorve --- e que esse ganho é, ainda
+assim, uma fração pequena do que ambas as plataformas poderiam
+entregar.
