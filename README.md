@@ -1,5 +1,7 @@
 # Tutorial SLURM — do básico ao avançado
 
+[![QR code do repositório no GitHub](images/qrcode.png)](https://github.com/wvianna/tutorial-slurm-benchmarks-cpuXgpu)
+
 Guia prático de operação de um cluster HPC gerenciado por **SLURM**, escrito
 a partir de um ambiente real HPC Escola de Sagres (Rocky Linux 8.9, partições `cpu` e `gpu`, exemplos comparativos em nós com 8 CPUs e uma **NVIDIA A2**). Vai da conexão SSH ao *troubleshooting*, com
 scripts prontos para copiar.
@@ -336,14 +338,6 @@ melhorias priorizadas.
 | [`slurm/resultados_cpu_gpu26514/relatorio.md`](slurm/resultados_cpu_gpu26514/relatorio.md) | Relatório gerado automaticamente pelo pipeline |
 | [`AGENTS.md`](AGENTS.md) | Regras permanentes do projeto |
 | [`docs/agentic/`](docs/agentic/) | Protocolo de contexto, workflow e rastreabilidade |
-
----
-
-## Repositório no GitHub
-
-[![QR code do repositório no GitHub](images/qrcode.png)](https://github.com/wvianna/tutorial-slurm-benchmarks-cpuXgpu)
-
-<https://github.com/wvianna/tutorial-slurm-benchmarks-cpuXgpu>
 
 ---
 
