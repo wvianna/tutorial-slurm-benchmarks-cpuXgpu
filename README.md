@@ -339,6 +339,14 @@ melhorias priorizadas.
 
 ---
 
+## Repositório no GitHub
+
+[![QR code do repositório no GitHub](images/qrcode.png)](https://github.com/wvianna/tutorial-slurm-benchmarks-cpuXgpu)
+
+<https://github.com/wvianna/tutorial-slurm-benchmarks-cpuXgpu>
+
+---
+
 ## Licença
 
 Apache License 2.0 — Copyright 2026 William. Consulte [`README-AGENTIC.md`](README-AGENTIC.md)
