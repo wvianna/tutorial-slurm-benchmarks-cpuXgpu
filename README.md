@@ -26,6 +26,7 @@ principal**: é o SLURM sendo usado de ponta a ponta.
 | Arquivo | O que é | Quando usar |
 |---|---|---|
 | [`TUTORIAL-SLURM.md`](TUTORIAL-SLURM.md) | Tutorial completo — 10 seções + apêndice, ~1.200 linhas, 55 blocos de código | Referência principal |
+| [`slides/index.html`](slides/index.html) | Slides do minicurso em Reveal.js — 10 capítulos, do primeiro job ao estudo de caso | Apresentação ou estudo guiado |
 | [`TUTORIAL-SLURM-RESUMO.txt`](TUTORIAL-SLURM-RESUMO.txt) | Resumo executivo de uma página com a trilha de estudo | Antes de mergulhar no tutorial |
 | [`slurm/comparativo_cpu_gpu.slurm`](slurm/comparativo_cpu_gpu.slurm) | *Job* real e comentado, com `#SBATCH` de CPU e GPU | Modelo para o seu próprio *job* |
 | [`slurm/consolidar_resultados.sh`](slurm/consolidar_resultados.sh) | Orquestra a consolidação dos artefatos | Fechar o ciclo de medição |
